@@ -56,7 +56,7 @@ func f(x int, ch chan int) int {
 		t.Fatal(err)
 	}
 	fn := file.Decls[0].(*ast.FuncDecl)
-	// base 1 + if(1) + &&(1) + case1(1) + select-case(1) = 5; both defaults excluded
+	// why: base 1 + if(1) + &&(1) + case1(1) + select-case(1) = 5; both defaults excluded
 	if got := complexityOf(fn.Body); got != 5 {
 		t.Errorf("complexityOf = %d, want 5", got)
 	}
@@ -65,9 +65,9 @@ func f(x int, ch chan int) int {
 func TestCoverageFor(t *testing.T) {
 	fn := FuncInfo{BodyStart: 10, BodyEnd: 20}
 	blocks := []Block{
-		{StartLine: 10, EndLine: 12, NumStmt: 2, Count: 1}, // inside, covered
-		{StartLine: 15, EndLine: 15, NumStmt: 1, Count: 0}, // inside, uncovered
-		{StartLine: 25, EndLine: 26, NumStmt: 3, Count: 1}, // outside, ignored
+		{StartLine: 10, EndLine: 12, NumStmt: 2, Count: 1},
+		{StartLine: 15, EndLine: 15, NumStmt: 1, Count: 0},
+		{StartLine: 25, EndLine: 26, NumStmt: 3, Count: 1},
 	}
 	covered, total, matched := coverageFor(blocks, fn)
 	if !matched || total != 3 || covered != 2 {

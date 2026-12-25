@@ -11,9 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [check, mutate, vuln] # make targets, listed in gates.json too
+        target: [check, mutate, vuln]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with: { go-version: "<<FILL: minor version, such as 1.26.x>>" } # newer Go can break the pinned linter, raise both together
+        with: { go-version: "<<FILL: minor version, such as 1.26.x>>" } # why: newer Go can break the pinned linter, raise both together
       - run: make ${{ matrix.target }}

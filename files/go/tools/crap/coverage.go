@@ -8,8 +8,6 @@ import (
 	"strings"
 )
 
-// Block is one line of a `go test -coverprofile` profile: a statement block
-// and how many times it ran.
 type Block struct {
 	StartLine int
 	EndLine   int
@@ -17,9 +15,6 @@ type Block struct {
 	Count     int
 }
 
-// parseCoverage reads a go cover profile into per-file statement blocks,
-// keyed by the file's full module import path (e.g.
-// "github.com/org/repo/pkg/file.go"), matching what the profile itself uses.
 func parseCoverage(path string) (map[string][]Block, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -38,8 +33,7 @@ func parseCoverage(path string) (map[string][]Block, error) {
 		if len(fields) != 3 {
 			continue
 		}
-		// fields[0] is "file:startLine.startCol,endLine.endCol". Go import
-		// paths never contain ':', so splitting on the first one is safe.
+		// why: fields[0] is "file:startLine.startCol,endLine.endCol"
 		loc := strings.SplitN(fields[0], ":", 2)
 		if len(loc) != 2 {
 			continue
@@ -73,9 +67,7 @@ func firstIntBeforeDot(s string) (int, bool) {
 	return n, err == nil
 }
 
-// coverageFor sums statement counts for blocks whose start line falls inside
-// fn's body span. Blocks never straddle function boundaries, so this is an
-// exact join, not a heuristic.
+// why: comparing start lines is exact, because blocks never straddle functions.
 func coverageFor(blocks []Block, fn FuncInfo) (covered, total int, matched bool) {
 	for _, b := range blocks {
 		if b.StartLine < fn.BodyStart || b.StartLine > fn.BodyEnd {
@@ -90,9 +82,6 @@ func coverageFor(blocks []Block, fn FuncInfo) (covered, total int, matched bool)
 	return covered, total, matched
 }
 
-// parseDead reads the plain-text output of `deadcode` (no flags: one
-// "file:line:col: unreachable func: Name" line per dead function) into a set
-// of "file:line" keys.
 func parseDead(path string) (map[string]bool, error) {
 	f, err := os.Open(path)
 	if err != nil {

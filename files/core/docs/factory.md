@@ -28,6 +28,6 @@ Two things need a human first: changing a gate or the merge rule, because a weak
 
 ## Kept true by machines
 
-`make check` fails when a document names a missing file or `make` target, when `.github/gates.json` and CI disagree, or when a template blank is left. The rules in `.claude/settings.json` only prevent accidents, and only in Claude Code.
+`make check` fails when a document names a missing file or `make` target, when `.github/gates.json` and CI disagree, when a template blank is left, when a comment does not start with `why:` or `shortcut:`, or when a decision in `docs/adr/` has no date or status. The rules in `.claude/settings.json` only prevent accidents, and only in Claude Code.
 
 **A mistake that gets through becomes a gate, a test or a rule**, in that order of preference. A rule that agents follow without being told gets deleted.

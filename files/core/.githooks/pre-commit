@@ -1,5 +1,5 @@
 #!/bin/sh
-# The gate reads the working tree, so it must match what is being committed.
+# why: the gate reads the working tree, so it must match what is being committed.
 git diff --quiet || { echo "unstaged changes: stage or stash them first"; exit 1; }
 new=$(git ls-files --others --exclude-standard)
 [ -z "$new" ] || { echo "new files not staged, add, ignore or remove them first:"; echo "$new"; exit 1; }

@@ -1,4 +1,3 @@
-// Package repo checks that imports match the package table in docs/architecture.md.
 package repo
 
 import (
@@ -23,13 +22,11 @@ var (
 	name = regexp.MustCompile("`(?:internal/)?([a-z]+)`")
 )
 
-// violation says why a package may not import path, or "" when it may.
-// may is the "May import" cell of the package table in docs/architecture.md.
 func violation(may, path string) string {
 	if may == "all of them" {
 		return ""
 	}
-	// Everything in this module counts, so tools/ or cmd/ cannot be a way around.
+	// why: everything in this module counts, so tools/ or cmd/ cannot be a way around.
 	// A subpackage follows its parent: ai also allows ai/prompt.
 	if rest, ok := strings.CutPrefix(path, module+"/"); ok {
 		pkg, _, _ := strings.Cut(strings.TrimPrefix(rest, "internal/"), "/")
@@ -81,7 +78,7 @@ func TestImportsMatchArchitecture(t *testing.T) {
 		if strings.HasSuffix(f, "_test.go") || strings.HasPrefix(f, "tools/") {
 			continue
 		}
-		// Subpackages follow the rule of their parent, such as internal/web/api.
+		// why: subpackages follow the rule of their parent, such as internal/web/api.
 		parts := strings.Split(f, "/")
 		pkg := strings.Join(parts[:min(2, len(parts)-1)], "/")
 		may, ok := table[pkg]

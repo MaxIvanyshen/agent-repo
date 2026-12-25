@@ -6,7 +6,7 @@ linters:
     gocyclo:
       min-complexity: 15
     depguard:
-      # Add the boundaries this project needs, such as "only internal/db imports the driver".
+      # why: add the boundaries this project needs, such as "only internal/db imports the driver".
       rules:
         no-old-errors:
           deny:

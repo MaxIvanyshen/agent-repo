@@ -24,7 +24,7 @@ done
 # --- each break is noticed
 copy() { cd "$W" && rm -rf c; git clone -q "$repo" "$W/c"; cd "$W/c" || exit 1; }
 hooked() { copy; make hooks > /dev/null 2>&1; }
-rules() { python3 tools/check-repo.py > "$W/log" 2>&1; want "$1" fail $? "$2" "$W/log"; }
+rules() { { python3 tools/check-repo.py && python3 tools/check-comments.py; } > "$W/log" 2>&1; want "$1" fail $? "$2" "$W/log"; }
 hooked; echo x > forgotten.txt; echo >> AGENTS.md; git add AGENTS.md; git commit -qm x > "$W/log" 2>&1; want "a forgotten file stops the commit" fail $? "forgotten.txt" "$W/log"
 hooked; echo >> AGENTS.md; echo x > n; git add n; git commit -qm x > "$W/log" 2>&1; want "unstaged changes stop the commit" fail $? "unstaged" "$W/log"
 copy; echo "See docs/gone.md" >> AGENTS.md; rules "a document that names a missing file" "docs/gone.md"
@@ -32,7 +32,15 @@ copy; echo 'Run `make bogus`.' >> AGENTS.md; rules "a document that names a miss
 copy; echo "<<""FILL: x>>" >> AGENTS.md; rules "a blank left in a template" "AGENTS.md"
 copy; echo '["gate (other)"]' > .github/gates.json; rules "a gate list that differs from CI" "gates.json"
 copy; sed 's/matrix.target }}$/matrix.target }} || true/' .github/workflows/ci.yml > t; mv t .github/workflows/ci.yml; rules "a gate that cannot fail" "ci.yml"
-if [ -f .github/workflows/guard-main.yml ]; then
+adr=$(sed -n 's/^ADR_DIR = "\(.*\)"$/\1/p' "$W/fresh/tools/check-repo.py")
+if [ -n "$adr" ]; then
+  copy; mkdir -p "$adr"; printf '# A\n\nStatus: accepted\n\nWhy.\n' > "$adr/a.md"; rules "a decision without a date" "$adr/a.md"
+  copy; mkdir -p "$adr"; printf '# A\n\nWhy.\n' > "$adr/2026-01-02-a.md"; rules "a decision without a status" "Status line"
+fi
+if ! grep -q '^EXEMPT = .*""' "$W/fresh/tools/check-comments.py"; then
+  copy; printf '# Prints a.\necho a\n' > agent-repo-probe.sh; rules "a comment without a reason" "agent-repo-probe.sh"
+fi
+if [ -f "$W/fresh/.github/workflows/guard-main.yml" ]; then
   copy; printf 'on: push\njobs:\n  ship:\n    runs-on: x\n' > .github/workflows/ship.yml; rules "a deploy that does not wait for the guard" "ship"
 fi
 

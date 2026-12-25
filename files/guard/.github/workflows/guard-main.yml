@@ -28,4 +28,3 @@ jobs:
   gate:
     needs: [guard]
     uses: ./.github/workflows/ci.yml
-  # A deploy job goes here, with needs: [guard, gate]. tools/check-repo.py checks this.

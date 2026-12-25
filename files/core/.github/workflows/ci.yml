@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [check] # make targets, listed in gates.json too
+        target: [check]
     steps:
       - uses: actions/checkout@v4
       # <<FILL: set up the language, same version as locally>>

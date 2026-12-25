@@ -3,15 +3,20 @@
 
 Standard library only. `--self-test` checks the workflow rule against known good and bad cases.
 """
+import datetime
 import json
 import os
 import re
 import subprocess
 import sys
 
-# "file job" pairs that may run without waiting for the guard and the gates. Only used
+# why: "file job" pairs that may run without waiting for the guard and the gates. Only used
 # when guard-main.yml exists. Never add a job that deploys or holds secrets.
 FREE_JOBS = {"ci.yml gate", "guard-main.yml guard", "guard-main.yml gate"}
+
+# why: a repo that already names its decisions another way sets this to "", which turns the check off.
+ADR_DIR = "docs/adr"
+ADR_START = re.compile(r"# .+\n\nStatus: (accepted|superseded by \[.+\]\(.+\.md\))(, changed by \[.+\]\(.+\.md\))?\n\n\S")
 
 BLANK = "<<" + "FILL"
 WORKFLOWS = ".github/workflows/"
@@ -45,7 +50,7 @@ def job_problems(file, text):
     jobs, problems = split_jobs(text)
     for job, body in jobs.items():
         if f"{file} {job}" in FREE_JOBS:
-            # On a job, not a step, these can make a failed guard or gate count as passed.
+            # why: on a job, not a step, these can make a failed guard or gate count as passed.
             if re.search(r"""(?m)^    ["']?(if|continue-on-error)["']?\s*:""", body):
                 problems.append(f"{job} must not have its own if or continue-on-error")
             continue
@@ -84,7 +89,7 @@ def ci_problems(text, guarded):
 def doc_problems(path, text, targets):
     found = []
     text = re.sub(r"https?://[^\s)>]+", "", text)
-    for link in re.findall(r"\bdocs/[\w/-]+\.md", text):
+    for link in re.findall(r"\bdocs/(?!adr/YYYY)[\w/-]+\.md", text):
         if not os.path.exists(link) and not os.path.exists(os.path.join(os.path.dirname(path), link)):
             found.append(f"mentions {link}, which does not exist")
     for link in re.findall(r"\]\(([^):#]+\.md)", text):
@@ -105,6 +110,22 @@ def gate_problems(gates, ci):
     return []
 
 
+def adr_problems(path, text, adr_dir):
+    """Decisions are dated, so a folder listing reads as history, and state whether they still hold."""
+    folder, name = os.path.split(path)
+    if not adr_dir or folder != adr_dir or not name.endswith(".md"):
+        return []
+    found = []
+    day = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(-[a-z0-9]+)+\.md", name)
+    try:
+        datetime.date.fromisoformat(day[1] if day else "")
+    except ValueError:
+        found.append("name it YYYY-MM-DD-short-title.md")
+    if not ADR_START.match(text):
+        found.append("start with a title, then a Status line, then the reasons")
+    return found
+
+
 def read(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         return f.read()
@@ -112,7 +133,7 @@ def read(path):
 
 def check():
     os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    # quotepath off, or git would escape names that are not ASCII
+    # why: quotepath off, or git would escape names that are not ASCII
     listed = subprocess.run(["git", "-c", "core.quotepath=off", "ls-files", "-co", "--exclude-standard"], check=True, capture_output=True, text=True)
     files = [f for f in listed.stdout.splitlines() if os.path.isfile(f)]
     targets = set(re.findall(r"(?m)^([\w-]+):(?!=)", read("Makefile")))
@@ -124,6 +145,7 @@ def check():
             problems.append(f"{path}: a template blank is not filled in ({BLANK})")
         if path in ("AGENTS.md", "CLAUDE.md", "README.md") or path.startswith(("docs/", ".claude/skills/")) and path.endswith(".md"):
             problems += [f"{path}: {p}" for p in doc_problems(path, text, targets)]
+        problems += [f"{path}: {p}" for p in adr_problems(path, text, ADR_DIR)]
         if guarded and path.startswith(WORKFLOWS) and path.endswith((".yml", ".yaml")):
             problems += [f"{path}: {p}" for p in job_problems(os.path.basename(path), text)]
     ci = read(WORKFLOWS + "ci.yml")
@@ -174,6 +196,18 @@ def self_test():
     failed += [f"self-test: {name}" for name, text, guarded, ok in ci_cases if (not ci_problems(text, guarded)) != ok]
     other = called.replace("jobs:\n", "jobs:\n  build:\n    strategy:\n      matrix:\n        target: [linux]\n")
     failed += ["self-test: target matrix in another job"] if gate_problems(["gate (check)"], other) else []
+    adr = "# A\n\nStatus: accepted\n\nWhy.\n"
+    adr_cases = [
+        ("dated decision", "docs/adr/2026-01-02-a.md", adr, "docs/adr", True),
+        ("replaced decision", "docs/adr/2026-01-02-a.md", adr.replace("accepted", "superseded by [B](2026-01-03-b.md)"), "docs/adr", True),
+        ("decision without a date", "docs/adr/a.md", adr, "docs/adr", False),
+        ("impossible date", "docs/adr/2026-13-02-a.md", adr, "docs/adr", False),
+        ("decision without a status", "docs/adr/2026-01-02-a.md", "# A\n\nWhy.\n", "docs/adr", False),
+        ("ordinary document", "README.md", "Hi\n", "docs/adr", True),
+        ("check turned off", "README.md", "Hi\n", "", True),
+        ("numbered decision, check turned off", "docs/adr/0001-a.md", "Hi\n", "", True),
+    ]
+    failed += [f"self-test: {name}" for name, path, text, folder, ok in adr_cases if (not adr_problems(path, text, folder)) != ok]
     docs = "Read https://example.com/docs/guide.md first.\n\n    make sure Node is installed\n"
     return failed + (["self-test: ordinary README"] if doc_problems("README.md", docs, set()) else [])
 

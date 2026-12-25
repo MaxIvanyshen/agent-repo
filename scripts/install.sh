@@ -35,7 +35,7 @@ was_copied() { [[ " ${copied[*]-} " == *" $1 "* ]]; }
 ci=.github/workflows/ci.yml guard=.github/workflows/guard-main.yml
 edit() { sed "$1" "$2" > "$2.tmp" && mv "$2.tmp" "$2"; }
 if [[ " $* " == *" guard "* ]] && was_copied $ci; then # the guard runs CI on main, after itself
-  edit 's/^  push: .*/  workflow_call: # guard-main runs it on the main branch, after the guard/' $ci
+  edit 's/^  push: .*/  workflow_call:/' $ci
 fi
 for f in $ci $guard; do ! was_copied $f || edit "s|branches: \[main\]|branches: [$branch]|" $f; done
 

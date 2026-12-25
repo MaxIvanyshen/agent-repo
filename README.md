@@ -18,7 +18,7 @@ Then open a repo and type `/agent-repo`, or ask to make the repo agent-native.
 
 | Part | What you get | When |
 |---|---|---|
-| core | `AGENTS.md`, one `make check` command, commit hook, CI, issue and pull request templates, a task workflow | always, any language |
+| core | `AGENTS.md`, one `make check` command, commit hook, CI, issue and pull request templates, a task workflow, dated decision records (ADRs), no comments in code unless they give a reason | always, any language |
 | agents-merge | a script that lets agents merge only fully green, up-to-date pull requests | you want agents to merge |
 | guard | a workflow that undoes pushes to main that skipped the checks, and makes deploys wait | GitHub, without branch protection |
 | go | golangci-lint, CRAP score, mutation tests, govulncheck | Go code |
@@ -34,6 +34,7 @@ It asks which parts you want, keeps every file you already have, and asks before
 
 ## Limits
 
+- The comment check covers Go, Rust, TypeScript, JavaScript, Python, SQL, CSS, HTML, shell, YAML, TOML, Makefiles and Dockerfiles. It uses patterns, not full parsers, so odd quoting can fool it. In an existing repo you choose which files keep their comments.
 - The checks catch broken and unchecked code. They do not catch the wrong feature built correctly.
 - The guard undoes a bad push, it cannot block one. Use branch protection if you have it. The full list is in [reference/guard.md](reference/guard.md).
 

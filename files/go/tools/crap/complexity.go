@@ -6,8 +6,6 @@ import (
 	"go/token"
 )
 
-// FuncInfo is one scored function: its complexity and the line span coverage
-// blocks must fall inside to count toward it.
 type FuncInfo struct {
 	File       string
 	Name       string
@@ -56,7 +54,7 @@ func funcName(fn *ast.FuncDecl) string {
 	return fn.Name.Name
 }
 
-// complexityOf matches gocyclo's counting rules exactly (verified against
+// why: matches gocyclo's counting rules exactly (verified against
 // golangci-lint's gocyclo linter): +1 per IfStmt/ForStmt/RangeStmt, +1 per
 // non-default CaseClause/CommClause, +1 per && or || operator.
 func complexityOf(body *ast.BlockStmt) int {

@@ -1,12 +1,9 @@
 .PHONY: setup hooks check repo-rules fmt lint test test-tools crap mutate vuln
 
-# Pure packages where a silent wrong answer costs most, such as ./internal/pricing. May be empty.
+# why: pure packages where a silent wrong answer costs most, such as ./internal/pricing. May be empty.
 MUTATE ?=
-# Folders the CRAP score covers.
 CRAP_DIRS := <<FILL: folders with Go code, such as internal cmd, but not tools>>
 
-# Tools live in bin/ of this clone, one folder per version. Nothing on PATH is used,
-# and a missing tool installs itself. This is the only place with tool versions.
 LINT := bin/golangci-lint-v2.12.2/golangci-lint
 GREMLINS := bin/gremlins-v0.6.0/gremlins
 
@@ -16,16 +13,17 @@ $(LINT):
 $(GREMLINS):
 	GOBIN=$(CURDIR)/$(@D) go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
 
-setup: hooks $(LINT) $(GREMLINS) ## optional: installs everything up front
+setup: hooks $(LINT) $(GREMLINS)
 
 hooks:
 	@git config core.hooksPath .githooks
 
-check: hooks ## the gate: pre-commit and CI run this
+check: hooks
 	@$(MAKE) -j3 repo-rules lint test-tools crap
 
-repo-rules: ## docs, workflows and gate names match the repo
+repo-rules:
 	@python3 tools/check-repo.py
+	@python3 tools/check-comments.py
 
 fmt: $(LINT)
 	$(LINT) fmt
@@ -44,7 +42,7 @@ crap: test
 	go build -C tools/crap -o ../../bin/crap .
 	./bin/crap -coverage cover.out $(CRAP_DIRS)
 
-# -count=1: gremlins derives its timeout from this run, a cached one makes every mutant time out.
+# why: gremlins derives its timeout from this run, a cached one makes every mutant time out.
 mutate: $(GREMLINS)
 	@[ -n "$(strip $(MUTATE))" ] || echo "MUTATE is empty: nothing was mutation tested"
 	@set -e; for p in $(MUTATE); do \

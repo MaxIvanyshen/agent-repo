@@ -1,6 +1,3 @@
-// Command auditcrap ranks Go functions by CRAP score (complexity² ×
-// (1-coverage)³ + complexity). Exits 1 if any
-// function is over the threshold. This file is the CLI glue only.
 package main
 
 import (
@@ -53,7 +50,7 @@ func main() {
 	warnDrift(files, *coveragePath)
 
 	fmt.Print(formatReport(report, *top, module+"/"))
-	// Entries are sorted worst first, so the first one decides the gate.
+	// why: entries are sorted worst first, so the first one decides the gate.
 	if len(report.Entries) > 0 && report.Entries[0].Crap > CrapThreshold {
 		os.Exit(1)
 	}
@@ -140,8 +137,7 @@ func mtime(path string) int64 {
 	return info.ModTime().UnixNano()
 }
 
-// moduleName reads go.mod directly rather than shelling out to `go list -m`:
-// inside a go.work workspace, `go list -m` prints every workspace module, one
+// why: reads go.mod itself, because inside a go.work workspace, `go list -m` prints every workspace module, one
 // per line, silently corrupting a naive single-line read.
 func moduleName(root string) string {
 	data, err := os.ReadFile(filepath.Join(root, "go.mod"))

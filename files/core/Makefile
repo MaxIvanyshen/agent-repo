@@ -1,14 +1,14 @@
 .PHONY: hooks check repo-rules lint test
 
-check: hooks repo-rules lint test ## the gate: pre-commit and CI run this
+check: hooks repo-rules lint test
 
 hooks:
 	@git config core.hooksPath .githooks
 
-repo-rules: ## docs, workflows and gate names match the repo
+repo-rules:
 	@python3 tools/check-repo.py
+	@python3 tools/check-comments.py
 
-# Pin tool versions here and nowhere else.
 lint:
 	<<FILL: format check and linter, with a complexity limit>>
 
