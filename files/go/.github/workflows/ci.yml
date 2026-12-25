@@ -1,0 +1,19 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [check, mutate, vuln] # make targets, listed in gates.json too
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "<<FILL: minor version, such as 1.26.x>>" } # newer Go can break the pinned linter, raise both together
+      - run: make ${{ matrix.target }}

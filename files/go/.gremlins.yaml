@@ -1,0 +1,8 @@
+unleash:
+  timeout-coefficient: 60 # fast tests need headroom for compiling each mutant
+  threshold:
+    # 99 means every mutant: gremlins v0.6.0 fails a perfect score at 100.
+    efficacy: 99
+    mutant-coverage: 99
+mutants:
+  invert-logical: { enabled: true }

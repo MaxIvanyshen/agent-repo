@@ -1,0 +1,15 @@
+version: "2"
+linters:
+  default: standard
+  enable: [bodyclose, depguard, errorlint, gocyclo, gosec, noctx, rowserrcheck, sqlclosecheck]
+  settings:
+    gocyclo:
+      min-complexity: 15
+    depguard:
+      # Add the boundaries this project needs, such as "only internal/db imports the driver".
+      rules:
+        no-old-errors:
+          deny:
+            - { pkg: github.com/pkg/errors, desc: "use the standard library" }
+formatters:
+  enable: [gofumpt]
